@@ -180,15 +180,11 @@ agent has to remember to call together. If the answer is "just create a
 task," a single `create` step named for the domain action is enough —
 don't add params, steps, or complexity beyond what that action needs.
 
-## You don't need to cover every entity yourself
+## Explicitly declare the agent's capabilities
 
-The engine automatically registers generic fallback tools for every entity
-and operation it allows — `list_<entity>`, `get_<entity>`, `create_<entity>`,
-`update_<entity>`, `delete_<entity>` — skipping only the exact names your
-own declared tools already claim. So don't feel obligated to hand-author a
-plain `list`/`get` tool just to make an entity's rows reachable; it's
-already reachable. Spend your authored tools on the real task-oriented
-workflows (the ones worth a dedicated name and description), and trust the
-fallback to cover the rest — e.g. if your app has a `player` entity that
-tools only ever *reference* (never list on its own), you don't need to add
-a `list_players` tool: the generic `list_player` tool is always there.
+Only tools declared in the manifest are exposed over MCP. Entity operations
+allow internal CRUD; they do not automatically create MCP tools. Declare a
+single-step CRUD tool when the agent needs that operation, with only the
+parameters and field mappings it should control. Make sure the declared tools
+cover the app's intended workflows, including any reads needed to find rows
+or references. Do not rely on implicit CRUD fallback tools.

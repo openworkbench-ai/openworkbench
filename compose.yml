@@ -17,6 +17,7 @@ services:
     environment:
       ENGINE_URL: http://engine:8080
       PORT: "8787"
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:8788}
       AUTH_DB_PATH: /app/data/auth.db
     volumes:
       - ./catalog:/app/catalog

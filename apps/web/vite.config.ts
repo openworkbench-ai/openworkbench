@@ -12,9 +12,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      "/.well-known": { target: "http://localhost:8787", changeOrigin: false },
       "/api": {
         target: "http://localhost:8787",
-        changeOrigin: true,
+        changeOrigin: false,
       },
     },
   },

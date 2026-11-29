@@ -481,7 +481,8 @@ Every app's declared `tools` (see "Optional: `tools`" above) are live over
 MCP at `/mcp/{app_id}` — a [streamable-HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
 endpoint, one per app, served stateless (no session persistence needed since
 a tool call is a single request/response, same as the rest of this API). An
-unknown app id is a `404`, matching every other per-app route.
+unknown app id is a `404`, matching every other per-app route. Only explicitly
+declared tools are exposed: entity CRUD operations do not generate MCP tools.
 
 `tools.Execute` is the transport-neutral engine: given an app, a tool (by id
 or name) and a JSON object of params, it validates the params against the

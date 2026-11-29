@@ -125,17 +125,14 @@ func TestListToolsAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list tools: %v", err)
 	}
-	// 3 declared tools plus generic fallback CRUD tools for every
-	// entity/op the declared tools don't already claim a name for -- see
-	// generic_tools_test.go for the dedicated fallback-tool coverage.
-	if len(listed.Tools) < 3 {
-		t.Fatalf("got %d tools, want at least 3", len(listed.Tools))
+	if len(listed.Tools) != 3 {
+		t.Fatalf("got %d tools, want exactly 3 declared tools", len(listed.Tools))
 	}
 	names := map[string]bool{}
 	for _, tl := range listed.Tools {
 		names[tl.Name] = true
 	}
-	if !names["create_task"] || !names["mark_task_done"] {
+	if !names["create_task"] || !names["mark_task_done"] || !names["create_task_named"] {
 		t.Fatalf("unexpected tool set: %+v", names)
 	}
 
@@ -298,5 +295,34 @@ func TestCallToolWithMissingRequiredParamIsToolError(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Fatalf("expected a tool-level error for a missing required param, got: %+v", res.StructuredContent)
+	}
+}
+
+// Entity operations enable internal CRUD, but never implicitly publish MCP tools.
+func TestEntityWithoutDeclaredToolsExposesNoTools(t *testing.T) {
+	const manifest = `{
+	  "app": { "id": "notes", "name": "Notes", "version": 1 },
+	  "entities": [{ "id": "ent_note", "name": "note", "fields": [
+	    { "id": "fld_text", "name": "text", "type": "text", "required": true }
+	  ]}]
+	}`
+	reg := bootApp(t, "notes", manifest)
+	ts := httptest.NewServer(mcpserver.NewServer(reg))
+	defer ts.Close()
+	session := connect(t, ts.URL+"/mcp/notes")
+	listed, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("list tools: %v", err)
+	}
+	if len(listed.Tools) != 0 {
+		t.Fatalf("got %d tools, want none without declared tools", len(listed.Tools))
+	}
+	for _, name := range []string{"list_note", "get_note", "create_note", "update_note", "delete_note"} {
+		result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+			Name: name, Arguments: map[string]any{"text": "Should not be created"},
+		})
+		if err == nil && !result.IsError {
+			t.Fatalf("undeclared tool %q unexpectedly succeeded", name)
+		}
 	}
 }

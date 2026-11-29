@@ -92,9 +92,7 @@ func buildServer(reg *registry.Registry, ra *registry.RegisteredApp, executor Fu
 	}, nil)
 
 	uiComponents := map[string]bool{}
-	declaredNames := map[string]bool{}
 	for _, tool := range ra.Schema.Tools {
-		declaredNames[tool.Name] = true
 		t := &mcp.Tool{
 			Name:        tool.Name,
 			Description: tool.Description,
@@ -106,11 +104,6 @@ func buildServer(reg *registry.Registry, ra *registry.RegisteredApp, executor Fu
 		}
 		s.AddTool(t, toolHandler(reg, ra.Schema.ID, tool.ID, executor))
 	}
-
-	// Every declared tool is registered first, so registerGenericCrudTools
-	// can see the full set of names already claimed and skip any entity/op
-	// a hand-authored tool already covers under that name.
-	registerGenericCrudTools(s, reg, ra, declaredNames)
 
 	// One resource per distinct component, not per tool: several tools (e.g.
 	// create_workout and get_workout) can share the same rendered component.
@@ -185,8 +178,7 @@ func toolHandler(reg *registry.Registry, appID, toolID string, executor Function
 
 // decodeToolArgs decodes a call's raw JSON arguments into the per-field map
 // every domain/tools function expects, or a ready-to-return tool error if
-// the arguments aren't a JSON object. Used by both toolHandler (declared
-// tools) and the generic per-entity CRUD tools in generic_tools.go.
+// the arguments aren't a JSON object.
 func decodeToolArgs(raw json.RawMessage) (map[string]json.RawMessage, *mcp.CallToolResult) {
 	if len(raw) == 0 {
 		return nil, nil

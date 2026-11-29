@@ -192,3 +192,9 @@ A server that fails to connect is skipped with a warning rather than failing the
 
 - `.github/workflows/ci.yml` runs `go vet`/`go test` for `engine/` and builds `apps/web` + tests `apps/runtime` on every push and pull request.
 - `.github/workflows/docker-publish.yml` runs on every push to `main`: it re-runs CI, then builds and pushes multi-arch (`amd64`/`arm64`) images to GHCR as `ghcr.io/openworkbench-ai/openworkbench-{web,runtime,engine}:latest` and `:sha-<short>`, and finally fires a `repository_dispatch` to the private [`openworkbench-deploy`](https://github.com/openworkbench-ai/openworkbench-deploy) repo to trigger a deploy. This requires a `DEPLOY_REPO_DISPATCH_TOKEN` repo secret — a PAT with `repo` scope on `openworkbench-deploy`.
+
+### Connect external agents
+
+Installed apps can be connected to Claude Code through instance-local OAuth.
+See [MCP connections](docs/mcp-connections.md) for local development, Docker and
+remote/Raspberry Pi setup. Enable access in each app’s **Connect** tab.

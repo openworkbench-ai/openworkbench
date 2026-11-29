@@ -1,3 +1,6 @@
+import { createMcpStore } from "./mcp-store.js";
+import { publicOrigin } from "./mcp-oauth.js";
+import { createMcpGateway } from "./mcp-gateway.js";
 import { createServer, type IncomingMessage } from "node:http";
 import { basename, dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -20,7 +23,7 @@ import { MAX_CHAT_REQUEST_BYTES } from "../../packages/chat-attachments.js";
 import { parseChatImages } from "../../packages/chat-images.js";
 
 const APPS_DIR = new URL("..", import.meta.url).pathname;
-const CATALOG_DIR = new URL("../../catalog", import.meta.url).pathname;
+const CATALOG_DIR = process.env.CATALOG_DIR ?? new URL("../../catalog", import.meta.url).pathname;
 const PORT = Number(process.env.PORT ?? 8787);
 const ENGINE_URL = process.env.ENGINE_URL ?? "http://127.0.0.1:8080";
 const AUTH_DB_PATH = process.env.AUTH_DB_PATH ?? new URL("../../data/auth.db", import.meta.url).pathname;
@@ -197,6 +200,7 @@ async function main() {
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.on(signal, async () => {
       await runtimes.disposeAll();
+      mcpStore.close();
       process.exit(0);
     });
   }
@@ -230,7 +234,30 @@ async function main() {
     async onApplied(userId, id) { ownership.claim(id, userId); await reloadApps(userId); },
   });
 
+  const mcpStore = createMcpStore(process.env.MCP_DB_PATH ?? join(dirname(AUTH_DB_PATH), "mcp.db"));
+  const mcpGateway = createMcpGateway({
+    store: mcpStore,
+    origin: publicOrigin(process.env.MCP_PUBLIC_URL ?? "http://localhost:5173"),
+    engineUrl: ENGINE_URL,
+    ownerOf: id => ownership.ownerOf(id),
+    app: id => {
+      const app = appsById.get(id);
+      return app?.engine ? { id, name: app.manifest.name, tools: app.engine.tools } : undefined;
+    },
+    allowedOrigins: (process.env.MCP_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean),
+  });
+
   const server = createServer(async (req, res) => {
+    let url: URL;
+    try { url = new URL(req.url ?? "/", "http://runtime.invalid"); }
+    catch { sendJson(res, 400, { error: "Invalid request URL." }); return; }
+    try {
+      if (await mcpGateway.handlePublic(req, res, url)) return;
+    } catch {
+      if (!res.headersSent) sendJson(res, 500, { error: "MCP request failed." });
+      else res.destroy();
+      return;
+    }
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
@@ -240,8 +267,6 @@ async function main() {
       res.end();
       return;
     }
-
-    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
 
     try {
       if (url.pathname === "/api/auth/status" && req.method === "GET") {
@@ -263,6 +288,7 @@ async function main() {
       }
       // Apps from before ownership existed go to whoever signs in first on this instance (once, ever).
       ownership.claimExistingOnce(user.id, apps.filter((app) => app.engine).map((app) => basename(app.dir)));
+      if (await mcpGateway.handleUser(req, res, url, user.id)) return;
       const runtime = runtimes.forUser(user.id);
 
       if (await workspaces.handle(req, res, url, user.id)) return;

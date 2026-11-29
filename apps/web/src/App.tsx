@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toast"
 import { AUTH_REQUIRED_EVENT, fetchAuthStatus, type AuthUser, type SignInMethod } from "@/lib/api"
 import { AgentPage } from "@/pages/agent-page"
 import { AppWorkspacePage } from "@/pages/app-workspace-page"
+import { McpConsentPage } from "@/pages/mcp-consent-page"
 import { AppsPage } from "@/pages/apps-page"
 
 function App() {
@@ -56,6 +57,7 @@ function App() {
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
         <Routes>
           <Route path="/" element={<AgentPage />} />
+          <Route path="/mcp/authorize" element={<McpConsentPage />} />
           <Route path="/apps" element={<AppsPage />} />
           <Route path="/apps/:id" element={<AppWorkspacePage />} />
           <Route path="/build" element={<Navigate to="/apps" replace />} />

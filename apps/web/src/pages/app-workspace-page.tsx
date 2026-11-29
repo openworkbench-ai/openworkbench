@@ -7,6 +7,7 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+  Link2,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -33,6 +34,7 @@ import {
   Database,
   TriangleAlert,
 } from "lucide-react";
+import { McpConnect } from "@/components/workspace/mcp-connect";
 import { AppOverview } from "@/components/workspace/app-overview";
 import { FileExplorer, FileIcon } from "@/components/workspace/file-explorer";
 import { WorkspaceAgentPanel } from "@/components/workspace/workspace-agent-panel";
@@ -81,13 +83,14 @@ const SourceDiff = lazy(() =>
   })),
 );
 type WorkspaceView =
-  "overview" | "code" | "preview" | "data" | "history" | "changes";
+  "overview" | "code" | "preview" | "data" | "history" | "changes" | "connect";
 const views = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "code", label: "Code", icon: Code2 },
   { id: "preview", label: "Preview", icon: Eye },
   { id: "data", label: "Data", icon: Database },
   { id: "history", label: "History", icon: History },
+  { id: "connect", label: "Connect", icon: Link2 },
 ] as const;
 
 function newFile(kind: string, name: string, project: WorkspaceProject) {
@@ -743,6 +746,7 @@ function Workspace({ id }: { id: string }) {
             </button>
           </nav>
           <div className={`workspace-content content-${view}`}>
+            {view === "connect" && (project.installed && id ? <McpConnect key={id} appId={id} /> : <div className="workspace-empty-state"><h2>Launch this app first</h2><p>MCP connections are available for installed apps.</p></div>)}
             {view === "overview" &&
               (effectiveManifest ? (
                 <AppOverview
